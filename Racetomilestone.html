@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ready. Set. Celebrate. | SR AM Milestone Lucky Draw</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
+  <!-- SheetJS for Excel upload -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #061430;
+      --bg2: #0d2150;
+      --red: #0065F8;
+      --cyan: #00CAFF;
+      --red-glow: rgba(0, 202, 255, 0.75);
+      --white: #ffffff;
+      --grey: #8fa6cc;
+      --line: #1f3a73;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: 'Titillium Web', 'Segoe UI', sans-serif;
+      color: var(--white);
+      background:
+        radial-gradient(ellipse at 50% 35%, #0f2f6e 0%, var(--bg) 65%),
+        var(--bg);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Checkered strips */
+    .checker {
+      height: 18px;
+      width: 100%;
+      background:
+        conic-gradient(#fff 25%, #0a1f4d 0 50%, #fff 0 75%, #0a1f4d 0) 0 0 / 18px 18px;
+      opacity: .9;
+      flex-shrink: 0;
+    }
+    .redline { height: 4px; background: linear-gradient(90deg, var(--red), var(--cyan)); flex-shrink: 0; }
+
+    /* Speed stripes background accent */
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(115deg, transparent 0 60px, rgba(255,255,255,.018) 60px 62px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 32px;
+      text-align: center;
+      gap: 22px;
+    }
+
+    .eyebrow {
+      font-weight: 700;
+      letter-spacing: .35em;
+      font-size: .85rem;
+      color: var(--grey);
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 4px 0 0;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(1.8rem, 5vw, 3.4rem);
+      letter-spacing: .02em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    h1 span { color: var(--cyan); }
+
+    /* F1 start lights gantry */
+    .gantry {
+      display: flex;
+      gap: clamp(8px, 2vw, 16px);
+      padding: 14px 18px;
+      background: #030b1f;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    }
+    .pod {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #01060f;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .lamp {
+      width: clamp(26px, 5vw, 42px);
+      height: clamp(26px, 5vw, 42px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #0f2244, #050d1f 70%);
+      transition: background .08s, box-shadow .08s;
+    }
+    .pod.on .lamp {
+      background: radial-gradient(circle at 35% 35%, #b8f0ff, #00CAFF 45%, #0065F8 85%);
+      box-shadow: 0 0 18px var(--red-glow), 0 0 40px rgba(0,101,248,.45);
+    }
+
+    /* Name stage */
+    .stage {
+      width: min(1100px, 96vw);
+      min-height: clamp(170px, 28vh, 280px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
+      border: 1px solid var(--line);
+      border-left: 6px solid var(--red);
+      border-radius: 6px 18px 6px 18px;
+      position: relative;
+    }
+    .stage-label {
+      font-weight: 700;
+      letter-spacing: .3em;
+      font-size: .9rem;
+      color: var(--cyan);
+      text-transform: uppercase;
+      min-height: 1.4em;
+    }
+    .name {
+      font-weight: 900;
+      font-size: clamp(2.2rem, 7vw, 5.6rem);
+      line-height: 1.05;
+      text-transform: uppercase;
+      word-break: break-word;
+      transition: transform .2s;
+    }
+    .name.idle { color: var(--grey); font-style: italic; font-size: clamp(1.6rem, 5vw, 3.6rem); }
+    .name.spinning { filter: blur(.6px); opacity: .85; }
+    .name.winner {
+      color: #fff;
+      text-shadow: 0 0 22px rgba(0,202,255,.85), 0 0 4px rgba(255,255,255,.6);
+      animation: pop .6s cubic-bezier(.2,1.6,.4,1);
+    }
+    @keyframes pop {
+      0% { transform: scale(.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Controls */
+    .controls { min-height: 64px; display: flex; align-items: center; justify-content: center; }
+    #drawBtn {
+      font-family: inherit;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 1.35rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(90deg, var(--red), var(--cyan));
+      border: none;
+      padding: 16px 44px;
+      clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0,101,248,.45);
+      transition: transform .1s, filter .2s;
+      min-width: 280px;
+    }
+    #drawBtn:hover { filter: brightness(1.1); }
+    #drawBtn:active { transform: scale(.97); }
+    #drawBtn:disabled { filter: grayscale(.7) brightness(.6); cursor: not-allowed; }
+
+    .meta { color: var(--grey); font-size: .95rem; letter-spacing: .08em; }
+    .meta b { color: #fff; }
+
+    .winners {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      max-width: 1000px;
+    }
+    .chip {
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--red);
+      padding: 4px 12px;
+      font-size: .85rem;
+      font-weight: 600;
+      border-radius: 4px;
+    }
+    .chip i { color: var(--grey); font-style: normal; margin-right: 6px; }
+
+    /* Hamburger + panel */
+    .menu-btn {
+      position: fixed;
+      top: 26px;
+      right: 12px;
+      z-index: 20;
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(6,20,48,.85);
+      color: #fff;
+      font-size: 1.1rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .menu-btn:hover { border-color: var(--red); }
+    #soundBtn { right: 56px; }
+    #soundBtn.on { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,202,255,.4); }
+    .panel input[type=range] { width: 100%; accent-color: var(--cyan); }
+    .panel {
+      position: fixed;
+      top: 68px;
+      right: 12px;
+      z-index: 20;
+      width: 290px;
+      max-height: calc(100vh - 90px);
+      overflow-y: auto;
+      background: #081a40;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--red);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 16px 40px rgba(0,0,0,.6);
+      display: none;
+      text-align: left;
+    }
+    .panel.open { display: block; }
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: .8rem;
+      letter-spacing: .25em;
+      color: var(--grey);
+      text-transform: uppercase;
+    }
+    .panel section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .panel label { display: block; font-size: .85rem; margin: 8px 0 4px; }
+    .panel input[type=number], .panel input[type=password] {
+      width: 100%;
+      padding: 8px 10px;
+      background: #0d2453;
+      border: 1px solid var(--line);
+      color: #fff;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: .95rem;
+    }
+    .panel .check { display: flex; gap: 8px; align-items: center; font-size: .85rem; margin-top: 10px; }
+    .pbtn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px 10px;
+      font-family: inherit;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-size: .8rem;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #11295c;
+      color: #fff;
+      cursor: pointer;
+    }
+    .pbtn.primary { background: var(--red); border-color: var(--red); }
+    .pbtn:hover { filter: brightness(1.15); }
+    .hint { font-size: .75rem; color: var(--grey); margin-top: 6px; line-height: 1.4; }
+    #fileInput { display: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: #fff; color: #061430;
+      padding: 10px 18px;
+      font-weight: 700;
+      border-left: 5px solid var(--red);
+      border-radius: 4px;
+      transition: transform .3s;
+      z-index: 50;
+      max-width: 90vw;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="checker"></div>
+  <div class="redline"></div>
+
+  <!-- Hamburger menu -->
+  <button class="menu-btn" id="soundBtn" title="Sound on/off" aria-label="Sound">🔇</button>
+  <button class="menu-btn" id="menuBtn" title="Menu" aria-label="Menu">☰</button>
+  <aside class="panel" id="panel">
+    <div id="hostView">
+      <section>
+        <h3>Speed</h3>
+        <label for="rateInput">Name flicker rate (ms)</label>
+        <input type="number" id="rateInput" min="20" step="10" value="60" />
+        <label for="durationInput">Lights-out duration (ms)</label>
+        <input type="number" id="durationInput" min="1000" step="500" value="5000" />
+        <label class="check"><input type="checkbox" id="removeWinnersInput" checked /> Remove winners from next draws</label>
+        <button class="pbtn primary" id="saveSettingsBtn">Save settings</button>
+      </section>
+
+      <section>
+        <h3>Name List</h3>
+        <div class="hint">Excel (.xlsx / .xls / .csv) with a header column named <b>Full name</b>. Uploading replaces the current list.</div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+        <button class="pbtn primary" id="uploadBtn">⬆ Upload Excel</button>
+        <button class="pbtn" id="templateBtn">⬇ Download template</button>
+        <div class="hint" id="listInfo">0 names loaded.</div>
+      </section>
+
+      <section>
+        <h3>Sound (this device)</h3>
+        <label for="volumeInput">Volume</label>
+        <input type="range" id="volumeInput" min="0" max="100" value="70" />
+        <label class="check"><input type="checkbox" id="ambienceInput" checked /> Engine idle sound while waiting</label>
+        <div class="hint">Tap the 🔇 icon on each screen to switch sound on (browsers need one tap first).</div>
+      </section>
+
+      <section>
+        <h3>Session</h3>
+        <button class="pbtn" id="resetDisplayBtn">↺ Reset display</button>
+        <button class="pbtn" id="resetWinnersBtn">⟲ Put all winners back in the draw</button>
+      </section>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div class="eyebrow">SR AM Milestone · Lucky Draw</div>
+      <h1>Ready. Set. <span>Celebrate.</span></h1>
+    </header>
+
+    <div class="gantry" id="gantry">
+      <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+      <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+      <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+      <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+      <div class="pod"><div class="lamp"></div><div class="lamp"></div></div>
+    </div>
+
+    <div class="stage">
+      <div class="stage-label" id="stageLabel">Grid is set</div>
+      <div class="name idle" id="nameDisplay">Who takes the chequered flag?</div>
+    </div>
+
+    <div class="controls">
+      <button id="drawBtn">🏁 Lights Out</button>
+    </div>
+
+    <div class="meta">On the grid: <b id="poolCount">0</b> &nbsp;·&nbsp; Winners: <b id="winCount">0</b></div>
+    <div class="winners" id="winnersList"></div>
+  </main>
+
+  <div class="redline"></div>
+  <div class="checker"></div>
+
+  <canvas id="confetti"></canvas>
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+    import {
+      getFirestore, collection, doc, setDoc, onSnapshot, getDocs, writeBatch
+    } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
+
+    /* ================= CONFIG ================= */
+    const app = initializeApp({
+      apiKey: "AIzaSyDxlQWFYRcbGZ133HPEMXYy8tR_KMUiJw0",
+      authDomain: "lottogame-16083.firebaseapp.com",
+      projectId: "lottogame-16083"
+    });
+    const db = getFirestore(app);
+
+    // Name list collection (as requested)
+    const NAMES_COL = "SR AM Milestone";
+    // Live draw state + settings
+    const STATE_COL = "SR AM Milestone Draw";
+
+    /* ========================================== */
+
+    const stateRef = doc(db, STATE_COL, "current");
+    const settingsRef = doc(db, STATE_COL, "settings");
+    const namesCol = collection(db, NAMES_COL);
+
+    const $ = id => document.getElementById(id);
+    const nameDisplay = $('nameDisplay'), stageLabel = $('stageLabel');
+    const drawBtn = $('drawBtn');
+    const pods = [...document.querySelectorAll('.pod')];
+    const panel = $('panel');
+
+    let names = [];            // [{id, fullName, drawn, drawnAt}]
+    let settings = { rate: 60, duration: 5000, removeWinners: true };
+    let animating = false;
+    let animToken = 0;
+    let hiddenWinnerId = null; // hide winner from list until reveal
+    let lastSpinId = null;
+    let firstStateSnap = true;
+
+    /* ---------- Helpers ---------- */
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+    function secureRandomInt(max) {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return arr[0] % max;
+    }
+    function setLights(n) {
+      pods.forEach((p, i) => p.classList.toggle('on', i < n));
+    }
+    function pool() {
+      return settings.removeWinners ? names.filter(n => !n.drawn) : names;
+    }
+
+    $('menuBtn').addEventListener('click', () => panel.classList.toggle('open'));
+    document.addEventListener('click', e => {
+      if (!panel.contains(e.target) && e.target !== $('menuBtn')) panel.classList.remove('open');
+    });
+
+
+    /* ---------- Sound (Web Audio, no files needed) ---------- */
+    const Sound = (() => {
+      let ctx = null, master = null, enabled = false;
+      let volume = 0.7, ambience = true;
+      let idle = null, rev = null;
+      try {
+        volume = (parseInt(localStorage.getItem('sram_vol') ?? '70')) / 100;
+        ambience = localStorage.getItem('sram_amb') !== '0';
+      } catch (e) {}
+
+      function init() {
+        if (ctx) return;
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        master = ctx.createGain();
+        master.gain.value = volume;
+        master.connect(ctx.destination);
+      }
+      function tone(freq, dur, type = 'square', vol = 0.15, when = 0) {
+        if (!enabled) return;
+        const t = ctx.currentTime + when;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(master);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function noiseBurst(dur, vol = 0.12, freq = 1800) {
+        if (!enabled) return;
+        const len = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.6;
+        const g = ctx.createGain(); const t = ctx.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(f).connect(g).connect(master);
+        src.start(); src.stop(t + dur);
+      }
+      // Low engine burble used for waiting + rev
+      function makeEngine(baseFreq, vol) {
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+        o1.type = 'sawtooth'; o2.type = 'square';
+        o1.frequency.value = baseFreq; o2.frequency.value = baseFreq * 2.01;
+        const lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+        lfo.frequency.value = 7; lfoGain.gain.value = baseFreq * 0.08;
+        lfo.connect(lfoGain); lfoGain.connect(o1.frequency); lfoGain.connect(o2.frequency);
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380;
+        const g = ctx.createGain(); g.gain.value = 0.0001;
+        const g2 = ctx.createGain(); g2.gain.value = 0.35;
+        o1.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(master);
+        [o1, o2, lfo].forEach(o => o.start());
+        g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + 0.6);
+        return {
+          o1, o2, f, g, lfo,
+          stop(fade = 0.4) {
+            const t = ctx.currentTime;
+            g.gain.cancelScheduledValues(t);
+            g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+            [o1, o2, lfo].forEach(o => o.stop(t + fade + 0.05));
+          }
+        };
+      }
+
+      return {
+        get enabled() { return enabled; },
+        async enable() {
+          init();
+          await ctx.resume();
+          enabled = true;
+        },
+        disable() {
+          this.stopIdle(); this.stopRev();
+          enabled = false;
+        },
+        setVolume(v) {
+          volume = v;
+          if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+          try { localStorage.setItem('sram_vol', Math.round(v * 100)); } catch (e) {}
+        },
+        get volume() { return volume; },
+        setAmbience(on) {
+          ambience = on;
+          try { localStorage.setItem('sram_amb', on ? '1' : '0'); } catch (e) {}
+          if (!on) this.stopIdle();
+        },
+        get ambience() { return ambience; },
+
+        // WAITING: engine idling on the grid
+        startIdle() {
+          if (!enabled || !ambience || idle || rev) return;
+          idle = makeEngine(42, 0.05);
+        },
+        stopIdle() { if (idle) { idle.stop(0.5); idle = null; } },
+
+        // RANDOMING: engine revs up across the duration
+        startRev(durationMs) {
+          if (!enabled) return;
+          this.stopIdle();
+          if (rev) rev.stop(0.1);
+          rev = makeEngine(55, 0.09);
+          const t = ctx.currentTime, d = durationMs / 1000;
+          rev.o1.frequency.setValueAtTime(55, t);
+          rev.o1.frequency.exponentialRampToValueAtTime(260, t + d);
+          rev.o2.frequency.setValueAtTime(110, t);
+          rev.o2.frequency.exponentialRampToValueAtTime(522, t + d);
+          rev.f.frequency.setValueAtTime(380, t);
+          rev.f.frequency.exponentialRampToValueAtTime(2400, t + d);
+          rev.lfo.frequency.setValueAtTime(7, t);
+          rev.lfo.frequency.linearRampToValueAtTime(28, t + d);
+        },
+        stopRev() { if (rev) { rev.stop(0.25); rev = null; } },
+        tick() { tone(1500 + Math.random() * 300, 0.025, 'square', 0.04); },
+        lightBeep() { tone(660, 0.22, 'sine', 0.25); },
+
+        // RESULT: lights-out whoosh + victory fanfare + crowd
+        result() {
+          if (!enabled) return;
+          this.stopRev();
+          noiseBurst(0.6, 0.18, 900);
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, i) => {
+            tone(f, 0.28, 'triangle', 0.22, 0.15 + i * 0.13);
+            tone(f / 2, 0.28, 'square', 0.05, 0.15 + i * 0.13);
+          });
+          [523.25, 659.25, 783.99, 1046.5].forEach(f => tone(f, 1.6, 'triangle', 0.14, 0.75));
+          setTimeout(() => noiseBurst(2.6, 0.08, 1600), 500);
+          setTimeout(() => this.startIdle(), 4500);
+        }
+      };
+    })();
+
+    const soundBtn = $('soundBtn');
+    function updateSoundBtn() {
+      soundBtn.textContent = Sound.enabled ? '🔊' : '🔇';
+      soundBtn.classList.toggle('on', Sound.enabled);
+    }
+    soundBtn.addEventListener('click', async () => {
+      if (Sound.enabled) { Sound.disable(); toast('Sound off'); }
+      else {
+        await Sound.enable();
+        toast('Sound on 🏎️');
+        if (!animating && nameDisplay.classList.contains('idle')) Sound.startIdle();
+      }
+      updateSoundBtn();
+    });
+    $('volumeInput').value = Math.round(Sound.volume * 100);
+    $('ambienceInput').checked = Sound.ambience;
+    $('volumeInput').addEventListener('input', e => Sound.setVolume(e.target.value / 100));
+    $('ambienceInput').addEventListener('change', e => {
+      Sound.setAmbience(e.target.checked);
+      if (e.target.checked && !animating && nameDisplay.classList.contains('idle')) Sound.startIdle();
+    });
+    setTimeout(() => { if (!Sound.enabled) toast('Tap 🔇 (top right) to turn sound on'); }, 1200);
+
+    /* ---------- Render list / counts ---------- */
+    function renderMeta() {
+      $('poolCount').textContent = pool().length;
+      const winners = names
+        .filter(n => n.drawn && n.id !== hiddenWinnerId)
+        .sort((a, b) => (a.drawnAt || 0) - (b.drawnAt || 0));
+      $('winCount').textContent = winners.length;
+      $('winnersList').innerHTML = winners
+        .map((w, i) => `<span class="chip"><i>P${i + 1}</i>${escapeHtml(w.fullName)}</span>`)
+        .join('');
+      $('listInfo').textContent = `${names.length} names loaded · ${pool().length} in the draw.`;
+      if (!animating) drawBtn.disabled = pool().length === 0;
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    /* ---------- Display states ---------- */
+    function showIdle() {
+      animToken++;
+      animating = false;
+      hiddenWinnerId = null;
+      setLights(0);
+      stageLabel.textContent = 'Grid is set';
+      nameDisplay.className = 'name idle';
+      nameDisplay.textContent = 'Who takes the chequered flag?';
+      drawBtn.textContent = '🏁 Lights Out';
+      renderMeta();
+      Sound.stopRev();
+      Sound.startIdle();
+    }
+    function showWinner(state, celebrate) {
+      animating = false;
+      hiddenWinnerId = null;
+      setLights(0);
+      stageLabel.textContent = '🏆 Winner · Lights out and away we go!';
+      nameDisplay.className = 'name';
+      void nameDisplay.offsetWidth; // restart animation
+      nameDisplay.classList.add('winner');
+      nameDisplay.textContent = state.winnerName;
+      drawBtn.textContent = '🏁 Next Race';
+      renderMeta();
+      Sound.stopRev();
+      if (celebrate) {
+        Sound.result();
+        confetti();
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+      }
+    }
+
+    function animateSpin(state, alreadyElapsed = 0) {
+      const token = ++animToken;
+      animating = true;
+      hiddenWinnerId = state.winnerId;
+      drawBtn.disabled = true;
+      renderMeta();
+
+      const duration = Math.max(1000, state.duration || 5000);
+      const rate = Math.max(20, state.rate || 60);
+      const start = performance.now() - alreadyElapsed;
+      const pickPool = names.length ? names : [{ fullName: '• • •' }];
+
+      stageLabel.textContent = 'Ready…';
+      nameDisplay.className = 'name spinning';
+      Sound.startRev(Math.max(0, duration - alreadyElapsed));
+
+      let lastFlick = 0;
+      let lastLit = Math.min(5, Math.floor(alreadyElapsed / (duration / 6)));
+      function frame(now) {
+        if (token !== animToken) return;
+        const t = now - start;
+        // 5 lights come on in steps, then lights out at the end
+        const lit = Math.min(5, Math.floor(t / (duration / 6)));
+        setLights(lit);
+        if (lit > lastLit) { lastLit = lit; Sound.lightBeep(); }
+        stageLabel.textContent = lit < 3 ? 'Ready…' : lit < 5 ? 'Set…' : 'Set… Lights out!';
+        if (now - lastFlick >= rate) {
+          lastFlick = now;
+          nameDisplay.textContent = pickPool[Math.floor(Math.random() * pickPool.length)].fullName;
+          Sound.tick();
+          if (navigator.vibrate) navigator.vibrate(8);
+        }
+        if (t >= duration) {
+          showWinner(state, true);
+          return;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    /* ---------- Realtime listeners ---------- */
+    onSnapshot(namesCol, snap => {
+      names = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(n => n.fullName)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      renderMeta();
+    }, err => toast('Name list error: ' + err.message));
+
+    onSnapshot(settingsRef, snap => {
+      if (snap.exists()) {
+        const d = snap.data();
+        settings = {
+          rate: d.rate ?? 60,
+          duration: d.duration ?? 5000,
+          removeWinners: d.removeWinners ?? true
+        };
+      }
+      $('rateInput').value = settings.rate;
+      $('durationInput').value = settings.duration;
+      $('removeWinnersInput').checked = settings.removeWinners;
+      renderMeta();
+    });
+
+    onSnapshot(stateRef, snap => {
+      const state = snap.exists() ? snap.data() : { status: 'ready' };
+      const isFirst = firstStateSnap;
+      firstStateSnap = false;
+
+      if (state.status !== 'spinning' || !state.winnerName) {
+        lastSpinId = null;
+        showIdle();
+        return;
+      }
+      if (state.spinId === lastSpinId) return;
+      lastSpinId = state.spinId;
+
+      if (isFirst) {
+        // Joined late: catch up instead of replaying from scratch
+        const elapsed = Date.now() - (state.startedAt || 0);
+        if (elapsed >= (state.duration || 5000)) showWinner(state, false);
+        else animateSpin(state, Math.max(0, elapsed));
+      } else {
+        animateSpin(state, 0);
+      }
+    }, err => toast('Live connection error: ' + err.message));
+
+    /* ---------- Draw & menu actions ---------- */
+    drawBtn.addEventListener('click', async () => {
+      if (animating) return;
+      const p = pool();
+      if (!p.length) { toast('No names left on the grid. Upload a list first.'); return; }
+      drawBtn.disabled = true;
+      const winner = p[secureRandomInt(p.length)];
+      const now = Date.now();
+      try {
+        const batch = writeBatch(db);
+        batch.set(stateRef, {
+          status: 'spinning',
+          spinId: now + '-' + Math.random().toString(36).slice(2, 8),
+          winnerId: winner.id,
+          winnerName: winner.fullName,
+          startedAt: now,
+          duration: settings.duration,
+          rate: settings.rate
+        });
+        batch.set(doc(db, NAMES_COL, winner.id), { drawn: true, drawnAt: now }, { merge: true });
+        await batch.commit();
+      } catch (e) {
+        drawBtn.disabled = false;
+        toast('Draw failed: ' + e.message);
+      }
+    });
+
+    $('saveSettingsBtn').addEventListener('click', async () => {
+      const rate = Math.max(20, parseInt($('rateInput').value) || 60);
+      const duration = Math.max(1000, parseInt($('durationInput').value) || 5000);
+      const removeWinners = $('removeWinnersInput').checked;
+      try {
+        await setDoc(settingsRef, { rate, duration, removeWinners });
+        toast('Settings saved for all screens');
+        panel.classList.remove('open');
+      } catch (e) { toast('Save failed: ' + e.message); }
+    });
+
+    $('resetDisplayBtn').addEventListener('click', async () => {
+      await setDoc(stateRef, { status: 'ready', at: Date.now() });
+      toast('Display reset');
+    });
+
+    $('resetWinnersBtn').addEventListener('click', async () => {
+      if (!confirm('Put all winners back into the draw?')) return;
+      const drawn = names.filter(n => n.drawn);
+      for (let i = 0; i < drawn.length; i += 450) {
+        const batch = writeBatch(db);
+        drawn.slice(i, i + 450).forEach(n =>
+          batch.set(doc(db, NAMES_COL, n.id), { drawn: false, drawnAt: null }, { merge: true }));
+        await batch.commit();
+      }
+      await setDoc(stateRef, { status: 'ready', at: Date.now() });
+      toast('All names are back on the grid');
+    });
+
+    /* ---------- Excel upload ---------- */
+    $('uploadBtn').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (!rows.length) throw new Error('The sheet is empty.');
+
+        // Find the "Full name" column (case/space-insensitive); fallback to first column
+        const header = rows[0].map(h => String(h).trim().toLowerCase().replace(/\s+/g, ' '));
+        let col = header.indexOf('full name');
+        let dataRows = rows.slice(1);
+        if (col === -1) { col = 0; dataRows = rows; toast('No "Full name" header found, using first column'); }
+
+        const seen = new Set();
+        const list = [];
+        dataRows.forEach(r => {
+          const n = String(r[col] ?? '').trim().replace(/\s+/g, ' ');
+          if (n && !seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); list.push(n); }
+        });
+        if (!list.length) throw new Error('No names found in the file.');
+
+        if (!confirm(`Replace the current list (${names.length}) with ${list.length} names from "${file.name}"?`)) return;
+        toast('Uploading names…');
+
+        // Delete existing docs
+        const existing = await getDocs(namesCol);
+        const docs = existing.docs;
+        for (let i = 0; i < docs.length; i += 450) {
+          const batch = writeBatch(db);
+          docs.slice(i, i + 450).forEach(d => batch.delete(d.ref));
+          await batch.commit();
+        }
+        // Write new docs
+        const now = Date.now();
+        for (let i = 0; i < list.length; i += 450) {
+          const batch = writeBatch(db);
+          list.slice(i, i + 450).forEach((fullName, j) => {
+            batch.set(doc(namesCol), { fullName, order: i + j, drawn: false, drawnAt: null, uploadedAt: now });
+          });
+          await batch.commit();
+        }
+        await setDoc(stateRef, { status: 'ready', at: Date.now() });
+        toast(`✅ ${list.length} names uploaded`);
+      } catch (err) {
+        toast('Upload failed: ' + err.message);
+      }
+    });
+
+    $('templateBtn').addEventListener('click', () => {
+      const ws = XLSX.utils.aoa_to_sheet([['Full name'], ['Jane Doe'], ['John Smith']]);
+      ws['!cols'] = [{ wch: 32 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Names');
+      XLSX.writeFile(wb, 'SR_AM_Milestone_names_template.xlsx');
+    });
+
+    /* ---------- Confetti (blue / white / cyan) ---------- */
+    const canvas = $('confetti');
+    const ctx = canvas.getContext('2d');
+    function confetti() {
+      canvas.width = innerWidth; canvas.height = innerHeight;
+      const colors = ['#0065F8', '#ffffff', '#00CAFF', '#7fd8ff'];
+      const parts = Array.from({ length: 220 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.5,
+        w: 6 + Math.random() * 8, h: 8 + Math.random() * 10,
+        vx: -2 + Math.random() * 4, vy: 3 + Math.random() * 5,
+        r: Math.random() * Math.PI, vr: -0.2 + Math.random() * 0.4,
+        c: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      const end = performance.now() + 4500;
+      (function loop(now) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.r += p.vr;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        if (now < end) requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      })(performance.now());
+    }
+  </script>
+</body>
+</html>
